@@ -23,3 +23,14 @@ Next.js (App Router) + TypeScript, Clerk (auth), Convex (data and backend), n8n 
 
 n8n is local only. Convex runs in the cloud and cannot reach `localhost`, so
 calling n8n from Convex needs n8n Cloud, a hosted instance or a tunnel.
+
+## Roles
+
+Everyone who signs in starts as `user`. Roles are stored in Convex and checked
+inside Convex functions. To make someone an admin (after they have signed in once):
+
+    npx convex run users:setRole "{email:'you@example.com',role:'admin'}"
+
+## Tests
+
+    npm test

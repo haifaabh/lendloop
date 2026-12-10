@@ -1,5 +1,11 @@
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
-import { ConvexAuthStatus } from "@/components/convex-auth-status";
+import {
+  ClerkLoaded,
+  Show,
+  SignInButton,
+  SignUpButton,
+  UserButton,
+} from "@clerk/nextjs";
+import { AccountStatus } from "@/components/account-status";
 
 export default function Home() {
   return (
@@ -12,9 +18,11 @@ export default function Home() {
         </div>
       </Show>
       <Show when="signed-in">
-        <UserButton />
+        <ClerkLoaded>
+          <UserButton />
+        </ClerkLoaded>
       </Show>
-      <ConvexAuthStatus />
+      <AccountStatus />
     </main>
   );
 }
