@@ -10,7 +10,7 @@ export function AccountStatus() {
   if (!user) return null;
   return (
     <p>
-      {user.name ?? "Signed in"} · role: {user.role}
+      {user.email} · role: {user.role}
     </p>
   );
 }

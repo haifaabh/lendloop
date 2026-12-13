@@ -1,58 +1,85 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import {
-  automationEventType,
-  category,
-  condition,
+  eventStatus,
+  eventType,
   loanStatus,
-  role,
+  toolCategory,
+  toolCondition,
+  toolStatus,
+  userRole,
 } from "./lib/validators";
 
 export default defineSchema({
   users: defineTable({
-    // Identifies the Clerk account. Set by the server, never by the browser.
-    tokenIdentifier: v.string(),
-    name: v.optional(v.string()),
-    email: v.optional(v.string()),
-    role,
+    // Clerk subject. Unique: enforced in users.store, since Convex has no unique indexes.
+    clerkId: v.string(),
+    // PII: only sent to n8n when needed
+    email: v.string(),
+    // Stored here, not in Clerk claims, so a demotion takes effect immediately
+    role: userRole,
     trustedLender: v.boolean(),
-  })
-    .index("by_token", ["tokenIdentifier"])
-    .index("by_email", ["email"]),
+  }).index("by_clerkId", ["clerkId"]),
 
   tools: defineTable({
     ownerId: v.id("users"),
     name: v.string(),
-    category,
-    condition,
-    description: v.string(),
-    // Hidden rather than deleted, so loan history survives
-    removed: v.boolean(),
+    category: toolCategory,
+    condition: toolCondition,
+    description: v.optional(v.string()),
+    status: toolStatus,
+    // Set on soft delete
+    removedAt: v.optional(v.number()),
   })
     .index("by_owner", ["ownerId"])
-    .index("by_removed_and_category", ["removed", "category"]),
+    .index("by_status_category", ["status", "category"]),
 
   loans: defineTable({
     toolId: v.id("tools"),
-    ownerId: v.id("users"),
+    // The lender is tools.ownerId, deliberately not duplicated here
     borrowerId: v.id("users"),
     // Calendar days as YYYY-MM-DD
     startDate: v.string(),
+    // Overdue = approved, not returned, endDate before today
     endDate: v.string(),
     status: loanStatus,
+    approvedAt: v.optional(v.number()),
+    returnedAt: v.optional(v.number()),
   })
-    .index("by_tool_and_status", ["toolId", "status"])
-    .index("by_owner", ["ownerId"])
-    .index("by_borrower", ["borrowerId"])
-    .index("by_status_and_endDate", ["status", "endDate"]),
+    .index("by_tool_status", ["toolId", "status"])
+    .index("by_borrower_status", ["borrowerId", "status"])
+    .index("by_status_endDate", ["status", "endDate"]),
 
   automationEvents: defineTable({
+    eventType,
     loanId: v.id("loans"),
-    type: automationEventType,
-    // A retry reuses the key, so it cannot create a second record
+    recipientId: v.id("users"),
+    // e.g. reminder:{loanId}:{YYYY-MM-DD}. Unique: enforced in the mutation
+    // that records the event, so a retry cannot create a second one.
     idempotencyKey: v.string(),
-    outcome: v.union(v.literal("sent"), v.literal("failed")),
+    status: eventStatus,
+    attempts: v.number(),
+    deliveredAt: v.optional(v.number()),
+    lastError: v.optional(v.string()),
   })
     .index("by_idempotencyKey", ["idempotencyKey"])
     .index("by_loan", ["loanId"]),
+
+  // Append-only: only internal mutations insert here
+  auditLogs: defineTable({
+    actorId: v.id("users"),
+    // e.g. listing_removed, role_changed, trusted_lender_set, loan_approved
+    action: v.string(),
+    entityType: v.string(),
+    entityId: v.string(),
+    // No PII
+    metadata: v.optional(
+      v.record(
+        v.string(),
+        v.union(v.string(), v.number(), v.boolean(), v.null()),
+      ),
+    ),
+  })
+    .index("by_actor", ["actorId"])
+    .index("by_entity", ["entityType", "entityId"]),
 });

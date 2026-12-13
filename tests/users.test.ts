@@ -7,7 +7,7 @@ import schema from "../convex/schema";
 
 const modules = import.meta.glob("../convex/**/*.*s");
 
-const alice = { subject: "alice", name: "Alice", email: "alice@example.com" };
+const alice = { subject: "user_alice", email: "alice@example.com" };
 
 describe("users", () => {
   test("signed-out callers get nothing and cannot create a record", async () => {
@@ -17,7 +17,7 @@ describe("users", () => {
     await expect(t.mutation(api.users.store)).rejects.toThrow("signed in");
   });
 
-  test("a new user starts as a plain user, stored only once", async () => {
+  test("a new user starts as a plain user, stored once under their Clerk id", async () => {
     const t = convexTest(schema, modules);
     const asAlice = t.withIdentity(alice);
 
@@ -26,8 +26,37 @@ describe("users", () => {
 
     expect(second).toBe(first);
     expect(await asAlice.query(api.users.me)).toMatchObject({
+      email: alice.email,
       role: "user",
       trustedLender: false,
+    });
+
+    const rows = await t.run((ctx) => ctx.db.query("users").collect());
+    expect(rows).toHaveLength(1);
+    expect(rows[0].clerkId).toBe(alice.subject);
+  });
+
+  test("a sign-in without an email is refused", async () => {
+    const t = convexTest(schema, modules);
+    const noEmail = t.withIdentity({ subject: "user_bob" });
+
+    await expect(noEmail.mutation(api.users.store)).rejects.toThrow("no email");
+  });
+
+  test("a new email on sign-in updates the record but never the role", async () => {
+    const t = convexTest(schema, modules);
+    await t.withIdentity(alice).mutation(api.users.store);
+    await t.mutation(internal.users.setRole, {
+      email: alice.email,
+      role: "admin",
+    });
+
+    const changed = t.withIdentity({ ...alice, email: "new@example.com" });
+    await changed.mutation(api.users.store);
+
+    expect(await changed.query(api.users.me)).toMatchObject({
+      email: "new@example.com",
+      role: "admin",
     });
   });
 
@@ -49,5 +78,16 @@ describe("users", () => {
     await expect(asAlice.run((ctx) => requireAdmin(ctx))).resolves.toMatchObject(
       { role: "admin" },
     );
+  });
+
+  test("promoting an unknown email fails", async () => {
+    const t = convexTest(schema, modules);
+
+    await expect(
+      t.mutation(internal.users.setRole, {
+        email: "nobody@example.com",
+        role: "admin",
+      }),
+    ).rejects.toThrow("No user with that email");
   });
 });

@@ -9,9 +9,7 @@ export async function getCurrentUser(ctx: QueryCtx) {
 
   return await ctx.db
     .query("users")
-    .withIndex("by_token", (q) =>
-      q.eq("tokenIdentifier", identity.tokenIdentifier),
-    )
+    .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
     .unique();
 }
 
