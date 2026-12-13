@@ -1,0 +1,20 @@
+{
+  "name": "@lendloop/backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "convex dev",
+    "test": "node scripts/test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "convex": "^1.51.1"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "@types/node": "^26.6.11",
+    "convex-test": "^0.0.76",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

@@ -2,32 +2,14 @@
   "name": "lendloop",
   "version": "0.1.0",
   "private": true,
+  "workspaces": ["frontend", "backend"],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "test": "node scripts/test.mjs"
-  },
-  "dependencies": {
-    "@clerk/nextjs": "^7.12.3",
-    "convex": "^1.51.1",
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  },
-  "devDependencies": {
-    "@edge-runtime/vm": "^5.0.0",
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "convex-test": "^0.0.76",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5",
-    "vitest": "^5.1.2"
+    "dev": "npm run dev -w frontend",
+    "dev:backend": "npm run dev -w backend",
+    "build": "npm run build -w frontend",
+    "lint": "npm run lint -w frontend",
+    "test": "npm test -w backend",
+    "typecheck": "npm run typecheck --workspaces"
   },
   "overrides": {
     "ws": "8.23.1"

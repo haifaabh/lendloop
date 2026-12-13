@@ -2,7 +2,7 @@
 
 import { useConvexAuth, useMutation } from "convex/react";
 import { useEffect } from "react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@backend/_generated/api";
 
 // Saves the signed-in user to Convex. Renders nothing.
 export function UserSync() {

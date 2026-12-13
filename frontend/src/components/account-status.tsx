@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@backend/_generated/api";
 
 // Temporary check for step 1
 export function AccountStatus() {
