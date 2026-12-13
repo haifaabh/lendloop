@@ -19,6 +19,15 @@ export async function requireUser(ctx: QueryCtx) {
   return user;
 }
 
+// Admins and members are separate: an admin cannot lend or borrow.
+export async function requireMember(ctx: QueryCtx) {
+  const user = await requireUser(ctx);
+  if (user.role !== "user") {
+    throw new ConvexError("Admins can't use member features.");
+  }
+  return user;
+}
+
 export async function requireAdmin(ctx: QueryCtx) {
   const user = await requireUser(ctx);
   if (user.role !== "admin") throw new ConvexError("Admins only.");

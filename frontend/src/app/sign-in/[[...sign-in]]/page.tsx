@@ -1,3 +1,11 @@
+import { SignIn } from "@clerk/nextjs";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { clerkAppearance } from "@/components/auth/clerk-appearance";
+
 export default function SignInPage() {
-  return <h1 className="text-2xl font-semibold">Sign in</h1>;
+  return (
+    <AuthShell mode="sign-in">
+      <SignIn appearance={clerkAppearance} />
+    </AuthShell>
+  );
 }

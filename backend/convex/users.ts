@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { getCurrentUser } from "./lib/auth";
+import { publicName } from "./lib/names";
 import { userRole } from "./lib/validators";
 
 // Creates or refreshes the signed-in user's record. It takes no arguments:
@@ -18,13 +19,17 @@ export const store = mutation({
 
     const existing = await getCurrentUser(ctx);
     if (existing) {
-      await ctx.db.patch(existing._id, { email: identity.email });
+      await ctx.db.patch(existing._id, {
+        email: identity.email,
+        name: identity.name,
+      });
       return existing._id;
     }
 
     return await ctx.db.insert("users", {
       clerkId: identity.subject,
       email: identity.email,
+      name: identity.name,
       role: "user",
       trustedLender: false,
     });
@@ -37,8 +42,8 @@ export const me = query({
     const user = await getCurrentUser(ctx);
     if (!user) return null;
 
-    const { _id, email, role, trustedLender } = user;
-    return { _id, email, role, trustedLender };
+    const { _id, role, trustedLender } = user;
+    return { _id, role, trustedLender, displayName: publicName(user) };
   },
 });
 

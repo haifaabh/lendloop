@@ -26,14 +26,13 @@ describe("users", () => {
 
     expect(second).toBe(first);
     expect(await asAlice.query(api.users.me)).toMatchObject({
-      email: alice.email,
       role: "user",
       trustedLender: false,
     });
 
     const rows = await t.run((ctx) => ctx.db.query("users").collect());
     expect(rows).toHaveLength(1);
-    expect(rows[0].clerkId).toBe(alice.subject);
+    expect(rows[0]).toMatchObject({ clerkId: alice.subject, email: alice.email });
   });
 
   test("a sign-in without an email is refused", async () => {
@@ -54,10 +53,8 @@ describe("users", () => {
     const changed = t.withIdentity({ ...alice, email: "new@example.com" });
     await changed.mutation(api.users.store);
 
-    expect(await changed.query(api.users.me)).toMatchObject({
-      email: "new@example.com",
-      role: "admin",
-    });
+    const [row] = await t.run((ctx) => ctx.db.query("users").collect());
+    expect(row).toMatchObject({ email: "new@example.com", role: "admin" });
   });
 
   test("admin checks pass only after promotion, which survives sign-in", async () => {

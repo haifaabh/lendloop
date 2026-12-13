@@ -16,6 +16,8 @@ export default defineSchema({
     clerkId: v.string(),
     // PII: only sent to n8n when needed
     email: v.string(),
+    // Full name from the Clerk token. Other members only ever see publicName().
+    name: v.optional(v.string()),
     // Stored here, not in Clerk claims, so a demotion takes effect immediately
     role: userRole,
     trustedLender: v.boolean(),
@@ -27,6 +29,8 @@ export default defineSchema({
     category: toolCategory,
     condition: toolCondition,
     description: v.optional(v.string()),
+    // Optional photo, kept in Convex file storage
+    photoId: v.optional(v.id("_storage")),
     status: toolStatus,
     // Set on soft delete
     removedAt: v.optional(v.number()),
