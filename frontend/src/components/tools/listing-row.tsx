@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/field";
 import { PhotoSlot } from "@/components/ui/photo-slot";
-import { errorMessage, formatDay } from "@/lib/errors";
+import { formatDay } from "@/lib/dates";
+import { errorMessage } from "@/lib/errors";
 import { categoryLabels, conditionLabels } from "@/lib/labels";
 
 type Listing = FunctionReturnType<typeof api.tools.listMine>[number];

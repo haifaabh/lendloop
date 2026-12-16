@@ -1,5 +1,7 @@
 "use client";
 
+import { api } from "@backend/_generated/api";
+import { useQuery } from "convex/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -10,6 +12,20 @@ import { activeHref, adminNav, memberNav } from "./nav-config";
 import { UserFooter } from "./user-footer";
 
 type Variant = "member" | "admin";
+
+// Number of requests waiting for the lender's answer. Members only.
+function IncomingCount() {
+  const count = useQuery(api.loans.incomingCount);
+  if (!count) return null;
+  return (
+    <span
+      className="ml-auto rounded-full bg-accent px-2 text-xs font-bold text-white"
+      aria-label={`${count} waiting`}
+    >
+      {count}
+    </span>
+  );
+}
 
 function SidebarContent({
   variant,
@@ -55,6 +71,7 @@ function SidebarContent({
                   )}
                 >
                   {item.label}
+                  {variant === "member" && item.href === "/my/incoming" && <IncomingCount />}
                 </Link>
               );
             })}

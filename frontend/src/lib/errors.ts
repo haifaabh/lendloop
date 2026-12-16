@@ -8,11 +8,3 @@ export function errorMessage(error: unknown): string {
   }
   return "Something went wrong. Please try again.";
 }
-
-export function formatDay(day: string): string {
-  const [year, month, date] = day.split("-").map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString("en", {
-    month: "short",
-    day: "numeric",
-  });
-}
