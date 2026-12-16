@@ -8,10 +8,12 @@
  * @module
  */
 
+import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_availability from "../lib/availability.js";
 import type * as lib_names from "../lib/names.js";
 import type * as lib_validators from "../lib/validators.js";
-import type * as seed from "../seed.js";
+import type * as loans from "../loans.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -22,10 +24,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
+  "lib/availability": typeof lib_availability;
   "lib/names": typeof lib_names;
   "lib/validators": typeof lib_validators;
-  seed: typeof seed;
+  loans: typeof loans;
   tools: typeof tools;
   users: typeof users;
 }>;

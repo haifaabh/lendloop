@@ -1,7 +1,9 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { bookedDays, today } from "./lib/availability";
 import { requireMember } from "./lib/auth";
+import { publicName } from "./lib/names";
 import { toolCategory, toolCondition } from "./lib/validators";
 
 const NAME_MAX = 80;
@@ -209,5 +211,68 @@ export const getMine = query({
     const tool = await ctx.db.get(args.toolId);
     if (!tool || tool.ownerId !== me._id || tool.status !== "active") return null;
     return await toOwnerView(ctx, tool);
+  },
+});
+
+// ---- finding tools to borrow ------------------------------------------------
+
+// What a neighbour sees about someone else's tool. The owner appears only as
+// publicName ("Karim B.") and a Trusted flag, never a full name or email.
+async function toNeighbourView(ctx: QueryCtx, tool: Doc<"tools">, me: Doc<"users">, from: string) {
+  const owner = await ctx.db.get(tool.ownerId);
+  return {
+    _id: tool._id,
+    name: tool.name,
+    category: tool.category,
+    condition: tool.condition,
+    description: tool.description ?? "",
+    photoUrl: tool.photoId ? await ctx.storage.getUrl(tool.photoId) : null,
+    ownerName: owner ? publicName(owner) : "A neighbour",
+    ownerTrusted: owner?.trustedLender ?? false,
+    isMine: tool.ownerId === me._id,
+    booked: await bookedDays(ctx, tool._id, from),
+  };
+}
+
+// Tools from other members, with their next 14 days of availability.
+export const search = query({
+  args: {
+    category: v.optional(toolCategory),
+    text: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const me = await requireMember(ctx);
+    const from = today();
+    const needle = args.text?.trim().toLowerCase();
+    const category = args.category;
+
+    const tools = await ctx.db
+      .query("tools")
+      .withIndex("by_status_category", (q) =>
+        category ? q.eq("status", "active").eq("category", category) : q.eq("status", "active"),
+      )
+      .order("desc")
+      .take(200);
+
+    const matches = tools.filter(
+      (t) => t.ownerId !== me._id && (!needle || t.name.toLowerCase().includes(needle)),
+    );
+
+    return {
+      today: from,
+      tools: await Promise.all(matches.map((t) => toNeighbourView(ctx, t, me, from))),
+    };
+  },
+});
+
+// One tool for its page. Null when it doesn't exist or was removed.
+export const get = query({
+  args: { toolId: v.id("tools") },
+  handler: async (ctx, args) => {
+    const me = await requireMember(ctx);
+    const tool = await ctx.db.get(args.toolId);
+    if (!tool || tool.status !== "active") return null;
+    const from = today();
+    return { today: from, tool: await toNeighbourView(ctx, tool, me, from) };
   },
 });
