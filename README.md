@@ -33,8 +33,50 @@ Next.js (App Router) + TypeScript, Clerk (auth), Convex (data and backend), n8n 
 | Next.js | `npm run dev`          | http://localhost:3000 |
 | n8n     | `docker compose up -d` | http://localhost:5678 |
 
-n8n is local only. Convex runs in the cloud and cannot reach `localhost`, so
-calling n8n from Convex needs n8n Cloud, a hosted instance or a tunnel.
+## Automation (n8n)
+
+| Workflow (`n8n/workflows/`)   | What it does                                                      |
+| ----------------------------- | ----------------------------------------------------------------- |
+| `request-notification.json`   | Receives a signed webhook from Convex when a request is made or answered |
+| `overdue-reminders.json`      | Every day at 9:00, fetches due reminders from Convex              |
+| `send-event.json`             | Claims one event, emails it, writes the result back               |
+| `error-handler.json`          | Emails the admin when a workflow fails                            |
+
+Emails go to Mailpit, a fake inbox at http://localhost:8025. Nothing is really
+sent. To send real email, edit the "LendLoop SMTP" credential in n8n.
+
+### Setup
+
+1. Copy `.env.example` to `.env` and fill it in. Set the same secret in Convex,
+   from `backend/`: `npx convex env set N8N_WEBHOOK_SECRET <value>`
+2. `docker compose up -d`, then open http://localhost:5678 and create the owner account.
+3. Import the credential and workflows, publish them, and restart:
+
+       docker compose exec n8n n8n import:credentials --input=/lendloop/credentials/mailpit.json
+       docker compose exec n8n n8n import:workflow --separate --input=/lendloop/workflows
+       docker compose exec n8n n8n publish:workflow --id=lendloopErrors01
+       docker compose exec n8n n8n publish:workflow --id=lendloopSendEvt1
+       docker compose exec n8n n8n publish:workflow --id=lendloopNotify01
+       docker compose exec n8n n8n publish:workflow --id=lendloopRemind01
+       docker compose restart n8n
+
+Reminders work now, because n8n calls out to Convex. Request notifications need
+Convex (in the cloud) to reach n8n, so it needs a public address: n8n Cloud, a
+hosted instance or a tunnel. Then, from `backend/`:
+
+    npx convex env set N8N_WEBHOOK_URL https://<public-n8n-address>/webhook/lendloop-events
+
+Without it, events are recorded in `automationEvents` and stay `pending`.
+
+### How it is protected
+
+- Both directions are signed with HMAC-SHA256 over the time and body; requests
+  older than 5 minutes are refused.
+- The webhook carries only an event id. Email address and text are returned only
+  to a signed claim.
+- One event per idempotency key, and a claimed or sent event is not handed out
+  again, so retries don't send duplicates.
+- Delivery to n8n is retried with a growing delay; each n8n step retries 3 times.
 
 ## Checks
 

@@ -12,8 +12,24 @@ services:
       - WEBHOOK_URL=http://localhost:5678/
       - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-UTC}
       - TZ=${GENERIC_TIMEZONE:-UTC}
+      # Shared with Convex to sign traffic both ways. Set in .env, never here.
+      - LENDLOOP_SECRET=${N8N_WEBHOOK_SECRET:-}
+      - CONVEX_SITE_URL=${CONVEX_SITE_URL:-}
+      # Lets the Code nodes read those two values and compute the HMAC.
+      # Only use this on an instance where you trust everyone who can edit workflows.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
     volumes:
       - n8n_data:/home/node/.n8n
+      - ./n8n:/lendloop:ro
+
+  # A fake inbox: every email n8n sends shows up at http://localhost:8025
+  # and nothing leaves your machine.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
 
 volumes:
   n8n_data:
