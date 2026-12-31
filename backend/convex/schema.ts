@@ -63,6 +63,8 @@ export default defineSchema({
     idempotencyKey: v.string(),
     status: eventStatus,
     attempts: v.number(),
+    // Set while n8n is sending, so a second run can't send the same email
+    claimedAt: v.optional(v.number()),
     deliveredAt: v.optional(v.number()),
     lastError: v.optional(v.string()),
   })

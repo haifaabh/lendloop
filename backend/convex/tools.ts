@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { bookedDays, today } from "./lib/availability";
 import { requireMember } from "./lib/auth";
+import { enqueue } from "./lib/events";
 import { publicName } from "./lib/names";
 import { toolCategory, toolCondition } from "./lib/validators";
 
@@ -181,6 +182,12 @@ export const remove = mutation({
       .collect();
     for (const loan of pending) {
       await ctx.db.patch(loan._id, { status: "declined" });
+      await enqueue(ctx, {
+        eventType: "request_status_changed",
+        loanId: loan._id,
+        recipientId: loan.borrowerId,
+        idempotencyKey: `request_status_changed:${loan._id}:declined`,
+      });
     }
 
     await ctx.db.patch(tool._id, { status: "removed", removedAt: Date.now() });

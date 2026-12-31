@@ -12,6 +12,7 @@ import {
   today,
 } from "./lib/availability";
 import { requireMember } from "./lib/auth";
+import { enqueue } from "./lib/events";
 import { publicName } from "./lib/names";
 
 const MAX_LOAN_DAYS = 30;
@@ -72,6 +73,12 @@ export const request = mutation({
       status: "pending",
     });
     await audit(ctx, me._id, "loan_requested", "loan", loanId);
+    await enqueue(ctx, {
+      eventType: "request_created",
+      loanId,
+      recipientId: tool.ownerId,
+      idempotencyKey: `request_created:${loanId}`,
+    });
     return loanId;
   },
 });
@@ -110,6 +117,12 @@ async function decide(ctx: MutationCtx, loanId: Id<"loans">, to: "approved" | "d
     await ctx.db.patch(loan._id, { status: "declined" });
   }
   await audit(ctx, me._id, to === "approved" ? "loan_approved" : "loan_declined", "loan", loan._id);
+  await enqueue(ctx, {
+    eventType: "request_status_changed",
+    loanId: loan._id,
+    recipientId: loan.borrowerId,
+    idempotencyKey: `request_status_changed:${loan._id}:${to}`,
+  });
 }
 
 export const approve = mutation({
